@@ -32,7 +32,13 @@ export default function NoteForm({ note }: Props) {
 
   return (
     <View style={styles.container}>
-      <Input label="Title (optional)" value={title} onChangeText={setTitle} autoCapitalize="sentences" />
+    <Input
+  label="Title (optional)"
+  value={title}
+  onChangeText={setTitle}
+  autoCapitalize="sentences"
+  placeholder="Give your note a title"
+/>
 
       <Text style={styles.label}>Category</Text>
       <View style={styles.row}>
@@ -47,14 +53,15 @@ export default function NoteForm({ note }: Props) {
         ))}
       </View>
 
-      <Input
-        label="Note"
-        value={text}
-        onChangeText={setText}
-        multiline
-        autoCapitalize="sentences"
-        style={styles.noteBox}
-      />
+     <Input
+  label="Note"
+  value={text}
+  onChangeText={setText}
+  multiline
+  autoCapitalize="sentences"
+  style={styles.noteBox}
+  placeholder="Write your note here"
+/>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Button title={note ? 'Save changes' : 'Save note'} onPress={handleSave} />
