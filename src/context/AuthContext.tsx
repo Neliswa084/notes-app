@@ -15,6 +15,12 @@ type AuthType = {
   register: (email: string, username: string, password: string) => Promise<string | null>;
   login: (email: string, password: string) => Promise<string | null>;
   logout: () => Promise<void>;
+  updateProfile: (
+    username: string,
+    email: string,
+    currentPassword: string,
+    newPassword: string
+  ) => Promise<string | null>;
 };
 
 const AuthContext = createContext<AuthType>({} as AuthType);
@@ -90,8 +96,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }
 
+  // changes the username, email and (optionally) the password
+  async function updateProfile(
+    username: string,
+    email: string,
+    currentPassword: string,
+    newPassword: string
+  ) {
+    if (!user) return 'You are not logged in.';
+
+    email = email.trim().toLowerCase();
+    username = username.trim();
+
+    if (!email || !username) return 'Username and email cannot be empty.';
+    if (!email.includes('@')) return 'Enter a valid email address.';
+    if (newPassword && newPassword.length < 6) return 'New password must be at least 6 characters.';
+
+    // the user must type the current password to confirm the change
+    const oldHash = await makeHash(currentPassword, user.email);
+    if (oldHash !== user.passwordHash) return 'Current password is wrong.';
+
+    const users = await getUsers();
+    if (users.some((u) => u.id !== user.id && u.email === email)) {
+      return 'That email is already used by another account.';
+    }
+
+    // the hash uses the email, so it is made again with the new email
+    const passwordToSave = newPassword || currentPassword;
+    const updatedUser: User = {
+      ...user,
+      username,
+      email,
+      passwordHash: await makeHash(passwordToSave, email),
+    };
+
+    const newList = users.map((u) => (u.id === user.id ? updatedUser : u));
+    await AsyncStorage.setItem('users', JSON.stringify(newList));
+    setUser(updatedUser);
+    return null;
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, register, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, register, login, logout, updateProfile }}>
       {children}
     </AuthContext.Provider>
   );
